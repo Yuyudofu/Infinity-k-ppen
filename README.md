@@ -38,18 +38,21 @@
 	if($T_{min} >= 18$)熱帯（A）⇒[A.1]へ<br>
 	else if( $T_{max} >= 10$ && $-3 <= T_{min} < 18$) 温帯（C）⇒[C.1]へ<br>
 	else if( $T_{max} >= 10$ && $T_{min} < -3$) 亜寒帯（D）⇒[D.1]へ<br>
-}<br>
+}
+
 [A.1]{<br>
 - 降水量を確認する<br>
 	if($P_{min} >= 60$) Af<br>
 	else if($(100 - 0.04 * P_{sum}) < P_{min} < 60$) Am<br>
 	else if($P_{min} < 60$ && $P_{min} <= (100 - 0.04 * P_{sum})$) Aw<br>
-}<br>
+}
+
 [B.1]{<br>
 -　乾燥限界値との差をもう一度確認する<br>
 	if($P_{sum}$が乾燥限界$r$の半分未満) BW<br>
 	else if($P_{sum}$が乾燥限界$r$の半分以上)BS<br>
-}<br>
+}
+
 [C.1]{<br>
 - 降水量を確認する<br>
 	if((最多雨月が夏にある) && $10P_{min} <= P_{max}$) Cw<br>
@@ -58,7 +61,8 @@
 		if($T_{max} >= 22$) Cfa<br>
 		else if($T_{max} < 22$) Cfb<br>
 	}<br>
-}<br>
+}
+
 [D.1]{<br>
 - 降水量を確認する<br>
 	if((最多雨月が夏にある) && $10P_{min} <= P_{max}$) Dw<br>
