@@ -19,7 +19,8 @@
 [0 .0]{<br>
 - $T_1$と$T_7$を比較し、北半球・南半球を特定する。<br>
 	if ($T_1$ < $T_7$) 北半球（「夏」は$X$区間, 「冬」は$Y$区間）<br>
-	if ($T_1$ > $T_7$) 南半球（「冬」は$X$区間, 「夏」は$Y$区間）<br>
+	if ($T_1$ > $T_7$) 南半球（「冬」は$X$区間, 「夏」は$Y$区間）
+
 }<br>
 [0 .1]{<br>
 - $T_{max}$を見る。<br>
@@ -37,20 +38,23 @@
 - $T_{max}$, $T_{min}$を見る。<br>
 	if($T_{min} >= 18$)熱帯（A）⇒[A.1]へ<br>
 	else if( $T_{max} >= 10$ && $-3 <= T_{min} < 18$) 温帯（C）⇒[C.1]へ<br>
-	else if( $T_{max} >= 10$ && $T_{min} < -3$) 亜寒帯（D）⇒[D.1]へ<br>
+	else if( $T_{max} >= 10$ && $T_{min} < -3$) 亜寒帯（D）⇒[D.1]へ
+
 }
 
 [A.1]{<br>
 - 降水量を確認する<br>
 	if($P_{min} >= 60$) Af<br>
 	else if($(100 - 0.04 * P_{sum}) < P_{min} < 60$) Am<br>
-	else if($P_{min} < 60$ && $P_{min} <= (100 - 0.04 * P_{sum})$) Aw<br>
+	else if($P_{min} < 60$ && $P_{min} <= (100 - 0.04 * P_{sum})$) Aw
+
 }
 
 [B.1]{<br>
 -　乾燥限界値との差をもう一度確認する<br>
 	if($P_{sum}$が乾燥限界$r$の半分未満) BW<br>
-	else if($P_{sum}$が乾燥限界$r$の半分以上)BS<br>
+	else if($P_{sum}$が乾燥限界$r$の半分以上)BS
+	
 }
 
 [C.1]{<br>
@@ -60,15 +64,18 @@
 	else {<br>
 		if($T_{max} >= 22$) Cfa<br>
 		else if($T_{max} < 22$) Cfb<br>
-	}<br>
+	}
+	
 }
 
 [D.1]{<br>
 - 降水量を確認する<br>
 	if((最多雨月が夏にある) && $10P_{min} <= P_{max}$) Dw<br>
-	else Df<br>
+	else Df
+
 }<br>
 [E.1]{<br>
 	if($0 <= T_{max} < 10$) ET<br>
-	else if($T_{max} < 0$)EF<br>
+	else if($T_{max} < 0$)EF
+	
 }<br>
