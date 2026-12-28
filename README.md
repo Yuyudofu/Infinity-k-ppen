@@ -2,6 +2,9 @@
 無限ケッペン
 基本AIで作ってますが、大事そうな部分はちゃんと自分で処理してます
 
+親玉
+https://www.nodc.noaa.gov/archive/arc0216/0253808/6.6/data/0-data/WMO-Normals-9120-Readme.pdf
+
 以下、ケッペン判定ロジックを記載します<br>
 <br>
 ＜定義＞<br>
