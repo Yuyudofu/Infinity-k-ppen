@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff2df">
+  <title>無限ケッペン</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="Data.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="site-header">
+      <a class="brand" href="#home" data-view-target="home" aria-label="無限ケッペン ホーム">
+        <img src="Assets/Photo/Logo.png" alt="無限ケッペン">
+        <span class="brand-copy">
+          <strong>無限ケッペン</strong>
+          <small>気候区分！おみおみ～！！</small>
+        </span>
+      </a>
+      <nav class="main-nav" aria-label="メインメニュー">
+        <button class="nav-button" data-view-target="practice">練習</button>
+        <button class="nav-button" data-view-target="test">テスト</button>
+        <button class="nav-button" data-view-target="analysis">分析</button>
+        <button class="nav-button" data-view-target="favorites">マイリスト <span id="favoriteCount" class="nav-count">0</span></button>
+        <button class="nav-button" data-view-target="settings">設定</button>
+      </nav>
+    </header>
+
+    <div id="dataNotice" class="data-notice" role="status" hidden></div>
+
+    <main>
+      <section id="homeView" class="view is-visible" aria-labelledby="homeHeading">
+        <div class="home-hero">
+          <p class="eyebrow">WELCOME TO MUGEN KOPPEN</p>
+          <h1 id="homeHeading">ホーム画面</h1>
+          <p class="subcopy">ゆるく楽しく無限にケッペン気候区分を練習できます。</p>
+        </div>
+        <div class="mode-grid">
+          <button class="mode-card mode-card-practice" type="button" data-view-target="practice">
+            <span class="mode-card-icon">☀</span>
+            <span class="mode-card-title">練習モード</span>
+            <span class="mode-card-copy">一問ずつでる。H気候ないよ～♪</span>
+            <span class="mode-card-link">はじめる →</span>
+          </button>
+          <button class="mode-card mode-card-test" type="button" data-view-target="test">
+            <span class="mode-card-icon">✎</span>
+            <span class="mode-card-title">テストモード</span>
+            <span class="mode-card-copy">13気候をまとめて一斉採点</span>
+            <span class="mode-card-link">やる →</span>
+          </button>
+          <button class="mode-card mode-card-analysis" type="button" data-view-target="analysis">
+            <span class="mode-card-icon">♡</span>
+            <span class="mode-card-title">学習のキロク</span>
+            <span class="mode-card-copy">正解率や日をチェック</span>
+            <span class="mode-card-link">見てみりゅ →</span>
+          </button>
+        </div>
+      </section>
+
+      <section id="practiceView" class="view" aria-labelledby="practiceHeading" hidden>
+        <div class="view-heading">
+          <div>
+            <p class="eyebrow">PRACTICE MODE</p>
+            <h1 id="practiceHeading">きょうもきらくにがんばろう！</h1>
+            <p class="subcopy">気候区分をひとつ選んで、そこからランダムに出題するんで、出てくる数は均等（なはず）です</p>
+          </div>
+          <div class="heading-actions">
+            <button id="newPracticeButton" class="btn btn-primary">スキップ</button>
+            <button id="favoriteCurrentButton" class="btn btn-soft" type="button">☆ お気に入り</button>
+          </div>
+        </div>
+
+        <div id="practiceEmpty" class="empty-state" hidden>
+          <strong>問題データを読み込めていません</strong>
+          <p>Data.jsの読込に失敗した場合は、設定画面からData.csvを選んでください。</p>
+          <button class="btn btn-primary" data-view-target="settings">設定を開く</button>
+        </div>
+
+        <article id="practiceCard" class="question-card">
+          <div class="question-topline">
+            <div id="practiceIdentity" class="identity" aria-live="polite"></div>
+            <span id="practiceClassBadge" class="class-badge">練習問題</span>
+          </div>
+          <div id="practiceTable" class="table-wrap"></div>
+          <form id="practiceAnswerForm" class="answer-area">
+            <div class="answer-label-row">
+              <label for="practiceAnswer">この気候区分は？</label>
+              <span class="answer-note">選択するとすぐ採点・記述はEnter</span>
+            </div>
+            <div id="practiceChoices" class="choice-grid" hidden></div>
+            <input id="practiceAnswer" class="answer-input" type="text" autocomplete="off" spellcheck="false" placeholder="例：Cfb" hidden>
+            <div class="answer-actions">
+              <button id="practiceNextButton" class="btn btn-accent" type="button" hidden>次の問題へ →</button>
+            </div>
+            <div id="practiceFeedback" class="feedback" aria-live="polite" hidden></div>
+          </form>
+        </article>
+      </section>
+
+      <section id="testView" class="view" aria-labelledby="testHeading" hidden>
+        <div class="view-heading">
+          <div>
+            <p class="eyebrow">TEST MODE</p>
+            <h1 id="testHeading">13気候（H除く）一斉テスト</h1>
+            <p class="subcopy">各気候区分から1問ずつ解いてまとめて採点</p>
+          </div>
+          <div class="heading-actions">
+            <button id="newTestButton" class="btn btn-soft">問題リセット</button>
+            <button id="submitTestButton" class="btn btn-primary">一斉採点</button>
+          </div>
+        </div>
+        <div id="testResult" class="result-banner" hidden></div>
+        <div id="testQuestions" class="test-list"></div>
+      </section>
+
+      <section id="analysisView" class="view" aria-labelledby="analysisHeading" hidden>
+        <div class="view-heading">
+          <div>
+            <p class="eyebrow">YOUR ANALYSIS</p>
+            <h1 id="analysisHeading">分析がめん（アルパカかわいいやろ♪）</h1>
+            <p class="subcopy">やったこと見て自信をつけよう！</p>
+          </div>
+        </div>
+        <div class="stats-grid">
+          <article class="stat-card"><span>Daily AC</span><strong id="todaySolved">0</strong><small>問</small></article>
+          <article class="stat-card"><span>AC率</span><strong id="todayAccuracy">0%</strong><small>正解率</small></article>
+          <article class="stat-card"><span>All AC</span><strong id="totalSolved">0</strong><small>問</small></article>
+          <article class="stat-card"><span>総合AC率</span><strong id="totalAccuracy">0%</strong><small>正解率</small></article>
+        </div>
+        <div class="analysis-layout">
+          <article class="panel heatmap-panel">
+            <div class="panel-title-row"><h2>AC heatmap</h2><span class="panel-caption">最近56日</span></div>
+            <div id="heatmap" class="heatmap" aria-label="最近56日の学習ヒートマップ"></div>
+            <div class="heatmap-legend"><span>少ない</span><i class="heat-level level-0"></i><i class="heat-level level-1"></i><i class="heat-level level-2"></i><i class="heat-level level-3"></i><span>多い</span></div>
+          </article>
+          <article class="panel alpaca-panel">
+            <div class="speech-bubble"><p id="alpacaComment">まずは1問、いってみよ～♪</p></div>
+            <img src="Assets/Photo/Arupaca.png" alt="応援するアルパカ" class="alpaca-image">
+          </article>
+        </div>
+        <article class="panel class-panel">
+          <div class="panel-title-row"><h2>気候区分ごとAC数</h2><span class="panel-caption">全13区分</span></div>
+          <div id="classBars" class="class-bars"></div>
+        </article>
+      </section>
+
+      <section id="favoritesView" class="view" aria-labelledby="favoritesHeading" hidden>
+        <div class="view-heading">
+          <div>
+            <p class="eyebrow">MY LIST</p>
+            <h1 id="favoritesHeading">お気に入りマイリスト。</h1>
+            <p class="subcopy">あとで解きたい問題を集めておけます</p>
+          </div>
+        </div>
+        <div id="favoritesList" class="favorites-list"></div>
+      </section>
+
+      <section id="settingsView" class="view" aria-labelledby="settingsHeading" hidden>
+        <div class="view-heading">
+          <div>
+            <p class="eyebrow">SETTINGS</p>
+            <h1 id="settingsHeading">自分好みにととのえれます</h1>
+            <p class="subcopy">設定はブラウザに保存されます</p>
+          </div>
+        </div>
+        <div class="settings-grid">
+          <article class="panel settings-panel">
+            <h2>出題スタイル</h2>
+            <label class="setting-row"><span>練習モードの回答方式</span><select data-setting="practiceAnswerMode"><option value="choice">四択</option><option value="written">記述式</option></select></label>
+            <label class="setting-row"><span>テストモードの回答方式</span><select data-setting="testAnswerMode"><option value="written">記述式</option><option value="choice">四択</option></select></label>
+            <label class="setting-row"><span>練習問題の場所表示</span><select data-setting="practiceIdentity"><option value="both">国名・都市名を表示</option><option value="country">国名だけ表示</option><option value="none">表示しない</option></select></label>
+            <label class="setting-row"><span>表の文字サイズ</span><select data-setting="tableScale"><option value="small">小さめ</option><option value="normal">標準</option><option value="large">大きめ</option></select></label>
+            <label class="setting-row toggle-row"><span>動きを控えめにする</span><input type="checkbox" data-setting="reduceMotion"></label>
+          </article>
+          <article class="panel settings-panel">
+            <h2>データと記録</h2>
+            <p id="datasetSummary" class="setting-help">データを確認中…</p>
+            <label class="file-picker btn btn-soft" for="csvFileInput">Data.csvを読み込む<input id="csvFileInput" type="file" accept=".csv,text/csv"></label>
+            <button id="clearStatsButton" class="btn btn-danger">学習記録をリセット</button>
+            <button id="clearFavoritesButton" class="btn btn-danger">お気に入りを全削除</button>
+            <p class="setting-help">Data.jsの読込に失敗した場合は、ここからData.csvを選んでください。</p>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer"><span>無限ケッペン</span><span>・</span><span>おみおみ～！！</span></footer>
+  </div>
+  <noscript>このアプリを使うにはJavaScriptを有効にしてください。</noscript>
+  <script src="script.js" defer></script>
+</body>
+</html>
