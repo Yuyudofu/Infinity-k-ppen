@@ -24,6 +24,7 @@
     settings: loadSettings(),
     favorites: new Set(loadJSON(FAVORITES_KEY, [])),
     practice: null,
+    guidance: { family: "all", className: "", row: null, answered: false },
     test: { questions: [], submitted: false },
     dataReady: false
   };
@@ -72,6 +73,20 @@
   function max(values) { return Math.max(...values); }
   function min(values) { return Math.min(...values); }
 
+  function seasonalRainPattern(temperatures, precipitations) {
+    const north = temperatures[0] < temperatures[6];
+    const summer = north ? [4, 5, 6, 7, 8, 9] : [10, 11, 0, 1, 2, 3];
+    const winter = north ? [10, 11, 0, 1, 2, 3] : [4, 5, 6, 7, 8, 9];
+    const summerMax = max(summer.map((index) => precipitations[index]));
+    const winterMax = max(winter.map((index) => precipitations[index]));
+    const pMax = max(precipitations);
+    const pMin = min(precipitations);
+    let pattern = "f";
+    if (summerMax > winterMax && 10 * pMin <= pMax) pattern = "w";
+    else if (winterMax > summerMax && 3 * pMin <= pMax && pMin < 30) pattern = "s";
+    return { north, summer, winter, summerMax, winterMax, pMax, pMin, pattern };
+  }
+
   function parseCSV(text) {
     const records = [];
     let record = [];
@@ -103,18 +118,8 @@
     const tMax = max(temperatures);
     const tMin = min(temperatures);
     const tAve = average(temperatures);
-    const pMax = max(precipitations);
-    const pMin = min(precipitations);
     const pSum = sum(precipitations);
-    const t1 = temperatures[0];
-    const t7 = temperatures[6];
-    const summer = t1 < t7 ? [4, 5, 6, 7, 8, 9] : [10, 11, 0, 1, 2, 3];
-    const winter = t1 < t7 ? [10, 11, 0, 1, 2, 3] : [4, 5, 6, 7, 8, 9];
-    const summerMax = max(summer.map((index) => precipitations[index]));
-    const winterMax = max(winter.map((index) => precipitations[index]));
-    let pattern = "f";
-    if (summerMax > winterMax && 10 * pMin <= pMax) pattern = "w";
-    else if (winterMax > summerMax && 3 * pMin <= pMax && pMin < 30) pattern = "s";
+    const { pMax, pMin, summerMax, winterMax, pattern } = seasonalRainPattern(temperatures, precipitations);
     const threshold = pattern === "f" ? 20 * (tAve + 7) : pattern === "w" ? 20 * (tAve + 14) : 20 * tAve;
 
     if (pSum < threshold) return pSum < threshold / 2 ? "BW" : "BS";
@@ -178,6 +183,9 @@
     const normalized = rawRows.map(normalizeRow).filter(Boolean);
     state.rows = normalized;
     state.groups = new Map(CLASS_ORDER.map((climate) => [climate, normalized.filter((row) => row.climate === climate)]));
+    state.guidance.row = null;
+    state.guidance.className = "";
+    state.guidance.answered = false;
     state.favorites = new Set([...state.favorites].filter((id) => normalized.some((row) => row.id === id)));
     saveJSON(FAVORITES_KEY, [...state.favorites]);
     state.dataReady = normalized.length > 0;
@@ -189,6 +197,7 @@
     if (state.dataReady) {
       startPractice();
       startTest();
+      if (!$("#guidanceView").hidden) startGuidance(state.guidance.family);
     }
     renderFavorites();
     renderAnalysis();
@@ -215,6 +224,73 @@
 
   function formatNumber(value) { return Number(value).toFixed(1); }
 
+  function explanationHTML(row) {
+    const temperatures = row.temperatures;
+    const precipitations = row.precipitations;
+    const tMax = max(temperatures);
+    const tMin = min(temperatures);
+    const tAve = average(temperatures);
+    const pMax = max(precipitations);
+    const pMin = min(precipitations);
+    const pSum = sum(precipitations);
+    const tMaxMonths = temperatures.map((value, index) => value === tMax ? index + 1 : null).filter(Boolean);
+    const tMinMonths = temperatures.map((value, index) => value === tMin ? index + 1 : null).filter(Boolean);
+    const pMaxMonths = precipitations.map((value, index) => value === pMax ? index : null).filter((index) => index !== null);
+    const seasonal = seasonalRainPattern(temperatures, precipitations);
+    const r = seasonal.pattern === "f" ? 20 * (tAve + 7) : seasonal.pattern === "w" ? 20 * (tAve + 14) : 20 * tAve;
+    const isE = tMax < 10;
+    const isDry = pSum < r;
+    const isA = tMin >= 18;
+    const isC = tMax >= 10 && tMin >= -3 && tMin < 18;
+    const isD = tMax >= 10 && tMin < -3;
+    const amThreshold = 100 - 0.04 * pSum;
+    const maxRainInSummer = pMaxMonths.some((index) => seasonal.summer.includes(index));
+    const maxRainInWinter = pMaxMonths.some((index) => seasonal.winter.includes(index));
+    const months = (values) => values.map((month) => `${month}月`).join("・");
+    const math = {
+      t1: "T<sub>1</sub>", t7: "T<sub>7</sub>", tmax: "T<sub>max</sub>", tmin: "T<sub>min</sub>",
+      tave: "T<sub>ave</sub>", pmax: "P<sub>max</sub>", pmin: "P<sub>min</sub>", psum: "P<sub>sum</sub>"
+    };
+    const lines = [];
+    const add = (text) => lines.push(`<li>${text}</li>`);
+    const addYes = (condition, result) => add(`${condition}・・・<strong>Yes</strong> ⇒ ${result}`);
+
+    add(`${math.tmax} = <strong>${formatNumber(tMax)}℃</strong>（${months(tMaxMonths)}）、${math.tmin} = <strong>${formatNumber(tMin)}℃</strong>（${months(tMinMonths)}）`);
+    add(`${math.pmax} = <strong>${formatNumber(pMax)}mm</strong>（${months(pMaxMonths.map((index) => index + 1))}）、${math.pmin} = <strong>${formatNumber(pMin)}mm</strong>（${months(precipitations.map((value, index) => value === pMin ? index + 1 : null).filter(Boolean))}）`);
+    addYes(temperatures[0] < temperatures[6] ? "1月の気温が7月より低い" : "1月の気温が7月より高い", temperatures[0] < temperatures[6] ? "北半球（X＝夏、Y＝冬）" : "南半球（X＝冬、Y＝夏）");
+
+    if (isE) {
+      const isET = tMax >= 0;
+      addYes("最暖月の気温が10℃未満", "E（寒帯）");
+      addYes(isET ? "最暖月の気温が0℃以上10℃未満" : "最暖月の気温が0℃未満", isET ? "ET（ツンドラ）" : "EF（氷雪）");
+    } else {
+      const patternFormula = seasonal.pattern === "f" ? "20(T<sub>ave</sub> + 7)" : seasonal.pattern === "w" ? "20(T<sub>ave</sub> + 14)" : "20T<sub>ave</sub>";
+      add(`乾燥限界値 r：<span class="math">r = ${patternFormula} = ${formatNumber(r)}mm</span>`);
+      if (isDry) {
+        addYes("年降水量が乾燥限界値 r 未満", "B（乾燥帯）");
+        addYes(pSum < r / 2 ? "年降水量が乾燥限界値 r の二分の一未満" : "年降水量が乾燥限界値 r の二分の一以上", pSum < r / 2 ? "BW（砂漠）" : "BS（ステップ）");
+      } else if (isA) {
+        addYes("最寒月の気温が18℃以上", "A（熱帯）");
+        add(`<figure class="tropical-explanation-figure"><img src="Assets/Photo/TropicalClimateRule.png" alt="Af・Am・Awの区分図"><figcaption>熱帯の区分図（出典：<a href="https://chiri-tabi.com/category1/entry62.html" target="_blank" rel="noopener noreferrer">旅の情報〜地理の世界から〜</a>より引用）</figcaption></figure>`);
+        if (pMin >= 60) addYes("最少雨月の降水量が60mm以上", "Af（熱帯雨林）");
+        else if (amThreshold < pMin) addYes(`最少雨月の降水量が基準値（${formatNumber(amThreshold)}mm）を超え、60mm未満`, "Am（熱帯モンスーン）");
+        else addYes(`最少雨月の降水量が基準値（${formatNumber(amThreshold)}mm）以下`, "Aw（サバナ）");
+      } else if (isC) {
+        const isCw = maxRainInSummer && 10 * pMin <= pMax;
+        const isCs = maxRainInWinter && 3 * pMin <= pMax && pMin < 30;
+        if (isCw) addYes(`最多雨月が夏にあり、${math.pmax} ${formatNumber(pMax)}mm が10×${math.pmin} ${formatNumber(10 * pMin)}mm以上`, "Cw");
+        else if (isCs) addYes(`最多雨月が冬にあり、${math.pmax} ${formatNumber(pMax)}mm が3×${math.pmin} ${formatNumber(3 * pMin)}mm以上、${math.pmin} が30mm未満`, "Cs");
+        else add(`Cw・Csに該当しない ⇒ Cf。最暖月が22℃以上なら <strong>Cfa</strong>、22℃未満なら <strong>Cfb</strong>`);
+      } else if (isD) {
+        const isDw = maxRainInSummer && 10 * pMin <= pMax;
+        if (isDw) addYes(`最多雨月が夏にあり、${math.pmax} ${formatNumber(pMax)}mm が10×${math.pmin} ${formatNumber(10 * pMin)}mm以上`, "Dw");
+        else add(`Dwに該当しない ⇒ <strong>Df</strong>`);
+      }
+    }
+
+    return `<div class="explanation-box"><div class="explanation-title">判定メモ</div><ol class="explanation-list">${lines.join("")}</ol><p class="explanation-answer">答え：<strong>${escapeHTML(row.climate)}</strong></p></div>`;
+  }
+
   function tableHTML(row) {
     const months = MONTHS.map((month) => `<th scope="col">${month}</th>`).join("");
     const temps = row.temperatures.map((value) => `<td>${formatNumber(value)}</td>`).join("");
@@ -236,6 +312,7 @@
     if (viewName === "analysis") renderAnalysis();
     if (viewName === "favorites") renderFavorites();
     if (viewName === "practice" && state.dataReady && !state.practice) startPractice();
+    if (viewName === "guidance" && state.dataReady && !state.guidance.row) startGuidance();
   }
 
   function identityHTML(row, identitySetting) {
@@ -267,6 +344,8 @@
     $("#practiceIdentity").innerHTML = identityHTML(row, state.settings.practiceIdentity);
     $("#practiceTable").innerHTML = tableHTML(row);
     $("#practiceFeedback").hidden = true;
+    $("#practiceExplanation").hidden = true;
+    $("#practiceExplanation").innerHTML = "";
     $("#practiceNextButton").hidden = true;
     $("#practiceAnswer").hidden = state.settings.practiceAnswerMode !== "written";
     $("#practiceAnswer").disabled = false;
@@ -285,6 +364,97 @@
     if (!selected) return;
     state.practice = { row: selected, answered: false, selectedChoice: "" };
     renderPractice();
+  }
+
+  function beginnerExplanationHTML(row) {
+    const temperatures = row.temperatures;
+    const precipitations = row.precipitations;
+    const tMax = max(temperatures);
+    const tMin = min(temperatures);
+    const pMax = max(precipitations);
+    const pMin = min(precipitations);
+    const pSum = sum(precipitations);
+    const hottestMonths = temperatures.map((value, index) => value === tMax ? index + 1 : null).filter(Boolean);
+    const coldestMonths = temperatures.map((value, index) => value === tMin ? index + 1 : null).filter(Boolean);
+    const rainyMonths = precipitations.map((value, index) => value === pMax ? index + 1 : null).filter(Boolean);
+    const dryMonths = precipitations.map((value, index) => value === pMin ? index + 1 : null).filter(Boolean);
+    const months = (values) => values.map((month) => `${month}月`).join("・");
+    const seasonal = seasonalRainPattern(temperatures, precipitations);
+    const lines = [
+      `一番暑い月は${months(hottestMonths)}で、${formatNumber(tMax)}℃です。`,
+      `一番寒い月は${months(coldestMonths)}で、${formatNumber(tMin)}℃です。`,
+      `一番雨が多い月は${months(rainyMonths)}で${formatNumber(pMax)}mm、一番少ない月は${months(dryMonths)}で${formatNumber(pMin)}mmです。`
+    ];
+    if (row.climate.startsWith("E")) lines.push(`一番暖かい月でも10℃未満なので、寒帯の${row.climate}です。`);
+    else if (row.climate.startsWith("B")) lines.push(`一年の雨量は${formatNumber(pSum)}mmで、気温に対して雨がとても少ない乾燥帯の${row.climate}です。`);
+    else if (row.climate.startsWith("A")) {
+      lines.push(`一番寒い月でも${formatNumber(tMin)}℃あり、18℃以上なので熱帯の${row.climate}です。`);
+      lines.push(row.climate === "Af" ? "一番雨が少ない月にも60mm以上の雨があり、一年中よく雨が降ります。" : row.climate === "Am" ? "乾季はありますが、雨の少ない月も比較的しっかり雨が降ります。" : "雨の多い季節と少ない季節の差がはっきりしています。");
+    } else if (row.climate.startsWith("C")) {
+      lines.push(`一番寒い月が${formatNumber(tMin)}℃で、冬が極端に寒くない温帯の${row.climate}です。`);
+      lines.push(row.climate === "Cs" ? "雨が少ない季節は冬ではなく、夏に乾燥するタイプです。" : row.climate === "Cw" ? "夏に雨が集まり、冬に乾燥するタイプです。" : "夏と冬の雨の偏りが、特別強くないタイプです。");
+    } else if (row.climate.startsWith("D")) {
+      lines.push(`夏は${formatNumber(tMax)}℃まで上がりますが、一番寒い月は${formatNumber(tMin)}℃で、冬が寒い亜寒帯の${row.climate}です。`);
+      lines.push(row.climate === "Dw" ? "夏に雨が多く、冬に乾燥するタイプです。" : "夏と冬の雨の偏りが、特別強くないタイプです。");
+    }
+    return `<div class="beginner-explanation-box"><strong>やさしい解説</strong><ul>${lines.map((line) => `<li>${line}</li>`).join("")}</ul></div>`;
+  }
+
+  function renderGuidance() {
+    const row = state.guidance.row;
+    $("#guidanceQuestion").hidden = !row;
+    $("#guidanceEmpty").hidden = Boolean(row) || !state.dataReady;
+    $$("[data-guide-family]").forEach((button) => button.classList.toggle("is-selected", !state.guidance.className && button.dataset.guideFamily === state.guidance.family));
+    $$("[data-guide-class]").forEach((button) => button.classList.toggle("is-selected", button.dataset.guideClass === state.guidance.className));
+    if (!row) return;
+    $("#guidancePlace").innerHTML = `${escapeHTML(row.city)}<small>${escapeHTML(row.country)}</small>`;
+    $("#guidanceTable").innerHTML = tableHTML(row);
+    $("#guidancePrompt").textContent = state.guidance.className
+      ? `${state.guidance.className}だけを練習中。気候区分は？`
+      : state.guidance.family === "all" ? "この表の気候区分は？" : `${state.guidance.family}気候の中で、どの区分？`;
+    $("#guidanceAnswers").innerHTML = makeChoices(row.climate).map((choice) => `<button class="choice-button" type="button" data-guidance-choice="${choice}">${choice}</button>`).join("");
+    $("#guidanceFeedback").hidden = true;
+    $("#guidanceExplanation").hidden = true;
+    $("#guidanceExplanation").innerHTML = "";
+    $("#guidanceNextButton").hidden = true;
+  }
+
+  function startGuidance(family = state.guidance.family) {
+    state.guidance.family = family;
+    state.guidance.className = "";
+    if (!state.dataReady) { renderGuidance(); return; }
+    const rows = family === "all" ? state.rows : state.rows.filter((row) => row.climate.startsWith(family));
+    state.guidance.row = randomItem(rows) ?? null;
+    state.guidance.answered = false;
+    renderGuidance();
+  }
+
+  function startGuidanceClass(className) {
+    state.guidance.family = className.charAt(0);
+    state.guidance.className = className;
+    if (!state.dataReady) { renderGuidance(); return; }
+    state.guidance.row = randomItem(state.rows.filter((row) => row.climate === className)) ?? null;
+    state.guidance.answered = false;
+    renderGuidance();
+  }
+
+  function judgeGuidance(answer) {
+    if (!state.guidance.row || state.guidance.answered) return;
+    state.guidance.answered = true;
+    const correct = answer === state.guidance.row.climate;
+    recordAnswer(state.guidance.row.climate, correct);
+    const feedback = $("#guidanceFeedback");
+    feedback.textContent = correct ? `正解！ ${state.guidance.row.climate}です。` : `正解は${state.guidance.row.climate}です。`;
+    feedback.className = `feedback ${correct ? "is-correct" : "is-wrong"}`;
+    feedback.hidden = false;
+    $$("[data-guidance-choice]").forEach((button) => {
+      button.disabled = true;
+      if (button.dataset.guidanceChoice === state.guidance.row.climate) button.classList.add("is-correct");
+      else if (button.dataset.guidanceChoice === answer) button.classList.add("is-wrong");
+    });
+    $("#guidanceExplanation").innerHTML = beginnerExplanationHTML(state.guidance.row);
+    $("#guidanceExplanation").hidden = false;
+    $("#guidanceNextButton").hidden = false;
   }
 
   function renderFavoriteButton() {
@@ -327,6 +497,8 @@
       : `残念！！正解は ${state.practice.row.climate} です。 画面の余白をタップすると次へ進みます。`;
     feedback.className = `feedback ${correct ? "is-correct" : "is-wrong"}`;
     feedback.hidden = false;
+    $("#practiceExplanation").innerHTML = explanationHTML(state.practice.row);
+    $("#practiceExplanation").hidden = false;
     $("#practiceNextButton").hidden = false;
     if (state.settings.practiceAnswerMode === "choice") {
       $$(".choice-button", $("#practiceChoices")).forEach((button) => {
@@ -349,7 +521,7 @@
       setNotice(`テストに必要な区分が不足しています：${missingClasses.join(", ")}`, true);
       return;
     }
-    state.test = { questions: CLASS_ORDER.map((climate) => ({ climate, row: randomItem(state.groups.get(climate) ?? []) })), submitted: false };
+    state.test = { questions: shuffle(CLASS_ORDER).map((climate) => ({ climate, row: randomItem(state.groups.get(climate) ?? []) })), submitted: false };
     renderTest();
   }
 
@@ -366,7 +538,7 @@
     target.innerHTML = state.test.questions.map((question, index) => `<article class="test-question" data-test-index="${index}">
       <div class="test-question-head"><span class="test-number">第${index + 1}問 / 13</span><span class="class-badge">${escapeHTML(question.row.country)}・都市名非表示</span></div>
       <div class="table-wrap">${tableHTML(question.row)}</div>
-      <div class="test-answer"><label class="answer-label-row" for="test-answer-${index}"><span>気候区分は？</span><span class="answer-note">大文字・小文字を区別</span></label>${testAnswerHTML(question, index)}<div class="test-feedback" hidden></div></div>
+      <div class="test-answer"><label class="answer-label-row" for="test-answer-${index}"><span>気候区分は？</span><span class="answer-note">大文字・小文字を区別</span></label>${testAnswerHTML(question, index)}<div class="test-feedback" hidden></div><div class="explanation test-explanation" hidden></div></div>
     </article>`).join("");
     $("#testResult").hidden = true;
     $("#submitTestButton").disabled = false;
@@ -391,6 +563,9 @@
       const feedback = $(".test-feedback", article);
       feedback.textContent = correct ? "正解！" : `正解は ${question.climate}`;
       feedback.hidden = false;
+      const explanation = $(".test-explanation", article);
+      explanation.innerHTML = explanationHTML(question.row);
+      explanation.hidden = false;
     });
     $$("#testQuestions input, #testQuestions button").forEach((element) => { element.disabled = true; });
     $("#submitTestButton").disabled = true;
@@ -519,9 +694,26 @@
       $$(".choice-button", $("#practiceChoices")).forEach((item) => item.classList.toggle("is-selected", item === button));
       judgePractice(button.dataset.practiceChoice);
     });
+    $("#guidanceFamilyChoices").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-guide-family]");
+      if (!button) return;
+      startGuidance(button.dataset.guideFamily);
+    });
+    $("#guidanceClassChoices").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-guide-class]");
+      if (!button) return;
+      startGuidanceClass(button.dataset.guideClass);
+    });
+    $("#guidanceAnswers").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-guidance-choice]");
+      if (!button) return;
+      judgeGuidance(button.dataset.guidanceChoice);
+    });
+    $("#guidanceNextButton").addEventListener("click", () => state.guidance.className ? startGuidanceClass(state.guidance.className) : startGuidance());
     document.addEventListener("click", (event) => {
       if (!state.dataReady || !state.practice?.answered || $("#practiceView").hidden) return;
       if (event.target.closest("button, a, input, select, textarea, label")) return;
+      if (!$("#practiceTable").contains(event.target)) return;
       startPractice();
     });
     $("#newTestButton").addEventListener("click", startTest);

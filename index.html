@@ -7,6 +7,13 @@
   <title>無限ケッペン</title>
   <link rel="stylesheet" href="style.css">
   <script src="Data.js"></script>
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [["\\(", "\\)"], ["$", "$"]] },
+      options: { skipHtmlTags: ["script", "noscript", "style", "textarea"] }
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -20,6 +27,8 @@
       </a>
       <nav class="main-nav" aria-label="メインメニュー">
         <button class="nav-button" data-view-target="practice">練習</button>
+        <button class="nav-button" data-view-target="guidance">ガイダンス</button>
+        <button class="nav-button" data-view-target="definition">定義・ロジック</button>
         <button class="nav-button" data-view-target="test">テスト</button>
         <button class="nav-button" data-view-target="analysis">分析</button>
         <button class="nav-button" data-view-target="favorites">マイリスト <span id="favoriteCount" class="nav-count">0</span></button>
@@ -55,7 +64,222 @@
             <span class="mode-card-copy">正解率や日をチェック</span>
             <span class="mode-card-link">見てみりゅ →</span>
           </button>
+          <button class="mode-card mode-card-guidance" type="button" data-view-target="guidance">
+            <span class="mode-card-icon">☕</span>
+            <span class="mode-card-title">ガイダンス</span>
+            <span class="mode-card-copy">はじめてでも順番にわかる</span>
+            <span class="mode-card-link">ゆっくり学ぶ →</span>
+          </button>
+          <button class="mode-card mode-card-definition" type="button" data-view-target="definition">
+            <span class="mode-card-icon">▤</span>
+            <span class="mode-card-title">定義・ロジック</span>
+            <span class="mode-card-copy">判定の決まりを確認する</span>
+            <span class="mode-card-link">確認する →</span>
+          </button>
         </div>
+      </section>
+
+      <section id="definitionView" class="view" aria-labelledby="definitionHeading" hidden>
+        <div class="view-heading">
+          <div>
+            <p class="eyebrow">DEFINITIONS &amp; LOGIC</p>
+            <h1 id="definitionHeading">定義・ロジック</h1>
+            <p class="subcopy">このサイトでは、以下の定義と判定順で気候区分を説明します。</p>
+          </div>
+          <div class="heading-actions"><button class="btn btn-soft" type="button" data-view-target="home">ホームへ戻る</button></div>
+        </div>
+        <div class="definition-grid">
+          <article class="panel definition-panel">
+            <h2>基本の記号</h2>
+            <ul class="definition-list">
+              <li><code>T<sub>n</sub></code>：n月の月平均気温、<code>P<sub>n</sub></code>：n月の月平均降水量</li>
+              <li><code>X区間</code>：5〜10月、<code>Y区間</code>：11〜4月</li>
+              <li><code>T<sub>max</sub></code>：12か月の最高気温、<code>T<sub>min</sub></code>：12か月の最低気温</li>
+              <li><code>T<sub>ave</sub></code>：12か月の平均気温、<code>P<sub>max</sub></code>：最多雨月、<code>P<sub>min</sub></code>：最少雨月</li>
+              <li><code>P<sub>sum</sub></code>：12か月の降水量合計</li>
+            </ul>
+          </article>
+          <article class="panel definition-panel">
+            <h2>判定の順番</h2>
+            <ol class="definition-list">
+              <li>1月と7月の気温の高低から北半球・南半球を確認</li>
+              <li>最暖月の気温が10℃未満ならE気候</li>
+              <li>年降水量が乾燥限界値未満ならB気候</li>
+              <li>最寒月の気温からA・C・Dを判定</li>
+              <li>各気候の降水条件から細分類</li>
+            </ol>
+            <p class="formula">f型：r = 20(T<sub>ave</sub> + 7)<br>w型：r = 20(T<sub>ave</sub> + 14)<br>s型：r = 20T<sub>ave</sub></p>
+          </article>
+          <article class="panel definition-panel definition-wide">
+            <h2>13区分の条件</h2>
+            <div class="definition-class-grid">
+              <div><strong>A 熱帯</strong><span>最寒月が18℃以上</span><small>Af：最少雨月が60mm以上 / Am：基準値を超え60mm未満 / Aw：基準値以下</small></div>
+              <div><strong>B 乾燥帯</strong><span>年降水量がr未満</span><small>BW：rの二分の一未満 / BS：rの二分の一以上</small></div>
+              <div><strong>C 温帯</strong><span>最暖月が10℃以上、最寒月が−3℃以上18℃未満</span><small>Cw：最多雨月が夏・降水量が最少雨月の10倍以上 / Cs：最多雨月が冬・3倍以上・最少雨月30mm未満 / その他Cf</small></div>
+              <div><strong>D 亜寒帯</strong><span>最暖月が10℃以上、最寒月が−3℃未満</span><small>Dw：最多雨月が夏・降水量が最少雨月の10倍以上 / その他Df</small></div>
+              <div><strong>E 寒帯</strong><span>最暖月が10℃未満</span><small>ET：最暖月が0℃以上10℃未満 / EF：最暖月が0℃未満</small></div>
+            </div>
+          </article>
+          <article class="panel definition-panel definition-wide">
+            <h2>熱帯Aの見分け方</h2>
+            <p class="definition-note">最少雨月の降水量と年降水量で、雨の少ない季節の強さを見ます。</p>
+            <figure class="tropical-figure">
+              <img src="Assets/Photo/TropicalClimateRule.png" alt="年降水量と最少雨月降水量によるAf・Am・Awの区分図">
+              <figcaption>出典：<a href="https://chiri-tabi.com/category1/entry62.html" target="_blank" rel="noopener noreferrer">旅の情報〜地理の世界から〜「ケッペンの気候区分を計算で判別」</a>より引用</figcaption>
+            </figure>
+            <div class="tropical-guide">
+              <div><strong>Af</strong><span>最少雨月が60mm以上</span><small>一年中よく雨が降る</small></div>
+              <div><strong>Am</strong><span>基準値を超え、60mm未満</span><small>乾季はあるが比較的弱い</small></div>
+              <div><strong>Aw</strong><span>最少雨月が基準値以下</span><small>乾季がはっきりする</small></div>
+            </div>
+            <p class="source-note">熱帯の説明は、指定された解説ページのAf・Am・Awの考え方を参考にしています。<a href="https://chiri-tabi.com/category1/entry62.html" target="_blank" rel="noopener noreferrer">参考ページを開く</a></p>
+          </article>
+          <article class="panel definition-panel definition-wide">
+            <h2>作者の区分けロジック</h2>
+            <p class="definition-note">この筆者が表計算の時に描いた区分けアルゴリズム（ほぼ原文ママ）</p>
+            <pre class="logic-code"><code>＜定義＞
+- \(T_n\)：n月の月平均気温、\(P_n\)：n月の月平均降水量
+- 5月から10月までの区間を「X区間」、11月から4月までを「Y区間」とする
+- \(T_{\max}\)：\(T_1, T_2, ... , T_{12}\) の最大値
+- \(T_{\min}\)：\(T_1, T_2, ... , T_{12}\) の最小値
+- \(T_{\mathrm{ave}}\)：\(T_1, T_2, ... , T_{12}\) の平均値
+- \(P_{\max}\)：\(P_1, P_2, ... , P_{12}\) の最大値
+- \(P_{\min}\)：\(P_1, P_2, ... , P_{12}\) の最小値
+- \(P_{\mathrm{sum}}\)：\(P_1 + P_2 + ... + P_{12}\)
+
+＜手順＞
+[0.0]
+if (\(T_1 &lt; T_7\)) 北半球（夏＝X区間、冬＝Y区間）
+if (\(T_1 &gt; T_7\)) 南半球（冬＝X区間、夏＝Y区間）
+
+[0.1]
+if (\(T_{\max} &lt; 10\)) 寒帯（E）⇒ [E.1]へ
+else 寒帯ではない⇒下へ
+
+乾燥限界値 \(r\) を求める
+if (年中多雨・f型) \(r = 20(T_{\mathrm{ave}} + 7)\)
+else if (冬に乾燥・w型) \(r = 20(T_{\mathrm{ave}} + 14)\)
+else if (夏に乾燥・s型) \(r = 20T_{\mathrm{ave}}\)
+
+if (\(P_{\mathrm{sum}} &lt; r\)) 乾燥帯（B）⇒ [B.1]へ
+else 乾燥帯ではない⇒下へ
+
+if (\(T_{\min} &gt;= 18\)) 熱帯（A）⇒ [A.1]へ
+else if (\(T_{\max} &gt;= 10\) &amp;&amp; \(-3 &lt;= T_{\min}\) &amp;&amp; \(T_{\min} &lt; 18\)) 温帯（C）⇒ [C.1]へ
+else if (\(T_{\max} &gt;= 10\) &amp;&amp; \(T_{\min} &lt; -3\)) 亜寒帯（D）⇒ [D.1]へ
+
+[A.1]
+if (\(P_{\min} &gt;= 60\)) Af
+else if (\(100 - 0.04P_{\mathrm{sum}} &lt; P_{\min}\) &amp;&amp; \(P_{\min} &lt; 60\)) Am
+else if (\(P_{\min} &lt;= 100 - 0.04P_{\mathrm{sum}}\)) Aw
+
+[B.1]
+if (\(P_{\mathrm{sum}} &lt; r/2\)) BW
+else if (\(P_{\mathrm{sum}} &gt;= r/2\)) BS
+
+[C.1]
+if (最多雨月が夏 &amp;&amp; \(10P_{\min} &lt;= P_{\max}\)) Cw
+else if (最多雨月が冬 &amp;&amp; \(3P_{\min} &lt;= P_{\max}\) &amp;&amp; \(P_{\min} &lt; 30\)) Cs
+else {
+  if (\(T_{\max} &gt;= 22\)) Cfa
+  else if (\(T_{\max} &lt; 22\)) Cfb
+}
+
+[D.1]
+if (最多雨月が夏 &amp;&amp; \(10P_{\min} &lt;= P_{\max}\)) Dw
+else Df
+
+[E.1]
+if (\(0 &lt;= T_{\max}\) &amp;&amp; \(T_{\max} &lt; 10\)) ET
+else if (\(T_{\max} &lt; 0\)) EF</code></pre>
+          </article>
+        </div>
+      </section>
+
+      <section id="guidanceView" class="view" aria-labelledby="guidanceHeading" hidden>
+        <div class="view-heading">
+          <div>
+            <p class="eyebrow">BEGINNER GUIDANCE</p>
+            <h1 id="guidanceHeading">気候区分を学習</h1>
+            <p class="subcopy">難しい記号をいったん置いといてて「どこ見るか」からゆっくり覚える</p>
+          </div>
+          <div class="heading-actions"><button class="btn btn-soft" type="button" data-view-target="home">ホームへ戻る</button></div>
+        </div>
+
+        <div class="guidance-layout">
+          <article class="panel guidance-intro">
+            <h2>まずはこの順番</h2>
+            <ol class="guide-steps">
+              <li><span>1</span><div><strong>一番暑い月と一番寒い月を見る</strong><small>一年の中で、どれくらい暑さ・寒さが変わるかをつかみます。</small></div></li>
+              <li><span>2</span><div><strong>一年中暑いか、雨が少ないかを見る</strong><small>暑さが続けばA、雨が極端に少なければBの候補です。</small></div></li>
+              <li><span>3</span><div><strong>寒い月の気温でC・Dを分ける</strong><small>冬が比較的穏やかならC、冬がしっかり寒ければDです。</small></div></li>
+              <li><span>4</span><div><strong>雨の降り方で最後の文字を決める</strong><small>一年中雨があるか、夏・冬のどちらに雨が集まるかを見ます。</small></div></li>
+            </ol>
+          </article>
+          <article class="panel guidance-keywords">
+            <h2>5つの大きな仲間</h2>
+            <div class="guide-family-list">
+              <div><strong>A 熱帯</strong><span>一番寒い月も18℃以上</span></div>
+              <div><strong>B 乾燥帯</strong><span>一年の雨がとても少ない</span></div>
+              <div><strong>C 温帯</strong><span>冬が極端に寒くない</span></div>
+              <div><strong>D 亜寒帯</strong><span>冬が寒く、夏は暖かい</span></div>
+              <div><strong>E 寒帯</strong><span>一番暖かい月も10℃未満</span></div>
+            </div>
+          </article>
+        </div>
+
+        <article class="panel guidance-rules-panel">
+          <div class="panel-title-row"><h2>簡単な判定法</h2><span class="panel-caption">記号なしで見る順番</span></div>
+          <ol class="beginner-rule-list">
+            <li><strong>一番暖かい月が10℃未満？</strong><span>Yesなら寒帯です。0℃以上ならET、0℃未満ならEFです。</span></li>
+            <li><strong>雨がとても少ない？</strong><span>寒帯でなければ、乾燥限界 <b>r</b> を計算します。年中雨が多いなら <b>r = 20 ×（年平均気温 + 7）</b>、冬に乾燥するなら <b>r = 20 ×（年平均気温 + 14）</b>、夏に乾燥するなら <b>r = 20 × 年平均気温</b> です。</span><span>一年の降水量がr未満ならB。rの二分の一未満ならBW、二分の一以上ならBSです。</span></li>
+            <li><strong>一番寒い月の気温を見る</strong><span>18℃以上ならA（熱帯）。−3℃以上18℃未満で、一番暖かい月が10℃以上ならC（温帯）。−3℃未満で、一番暖かい月が10℃以上ならD（亜寒帯）です。</span></li>
+            <li><strong>Aの細かい区分</strong><span>一番雨が少ない月が60mm以上ならAf。60mm未満でも、年降水量から計算した「100 − 0.04 × 年降水量」という基準を超えればAm、基準以下ならAwです。</span></li>
+            <li><strong>C・Dの細かい区分</strong><span>最多雨月が夏で、最多雨月の雨が最少雨月の10倍以上ならCwまたはDw。最多雨月が冬で、3倍以上かつ最少雨月が30mm未満ならCs。どちらにも当てはまらないCは、最暖月22℃以上ならCfa、22℃未満ならCfb、DはDfです。</span></li>
+          </ol>
+        </article>
+
+        <article class="panel guidance-classes-panel">
+          <div class="panel-title-row"><h2>13種類まで見分ける</h2><span class="panel-caption">区分を押すと、その区分だけ練習できます</span></div>
+          <p class="guidance-class-intro">まずA〜Eの仲間を見つけ、そのあとに雨の降り方や一番暑い月の気温で、最後の2文字まで決めます。</p>
+          <div id="guidanceClassChoices" class="guide-class-grid" aria-label="13種類の気候区分">
+            <button class="guide-class-card" type="button" data-guide-class="Af"><strong>Af</strong><span>熱帯雨林</span><small>雨の少ない月にも、たっぷり雨がある</small></button>
+            <button class="guide-class-card" type="button" data-guide-class="Am"><strong>Am</strong><span>熱帯モンスーン</span><small>乾季はあるが、雨は比較的多い</small></button>
+            <button class="guide-class-card" type="button" data-guide-class="Aw"><strong>Aw</strong><span>サバナ</span><small>雨季と乾季の差がはっきりする</small></button>
+            <button class="guide-class-card" type="button" data-guide-class="BW"><strong>BW</strong><span>砂漠</span><small>乾燥帯の中でも、雨が特に少ない</small></button>
+            <button class="guide-class-card" type="button" data-guide-class="BS"><strong>BS</strong><span>ステップ</span><small>砂漠よりは雨があるが、まだ乾燥している</small></button>
+            <button class="guide-class-card" type="button" data-guide-class="Cw"><strong>Cw</strong><span>温帯・冬に乾燥</span><small>夏に雨が集まり、冬は乾燥する</small></button>
+            <button class="guide-class-card" type="button" data-guide-class="Cs"><strong>Cs</strong><span>地中海性</span><small>夏に乾燥し、冬に雨が集まる</small></button>
+            <button class="guide-class-card" type="button" data-guide-class="Cfa"><strong>Cfa</strong><span>温帯・暑い夏</span><small>乾燥の特徴が弱く、夏の一番暑い月が22℃以上</small></button>
+            <button class="guide-class-card" type="button" data-guide-class="Cfb"><strong>Cfb</strong><span>温帯・涼しい夏</span><small>乾燥の特徴が弱く、夏の一番暑い月が22℃未満</small></button>
+            <button class="guide-class-card" type="button" data-guide-class="Dw"><strong>Dw</strong><span>亜寒帯・冬に乾燥</span><small>夏に雨が集まり、冬は乾燥する</small></button>
+            <button class="guide-class-card" type="button" data-guide-class="Df"><strong>Df</strong><span>亜寒帯・年中湿潤</span><small>Dwほどはっきりした冬の乾燥がない</small></button>
+            <button class="guide-class-card" type="button" data-guide-class="ET"><strong>ET</strong><span>ツンドラ</span><small>一番暖かい月は0℃以上10℃未満</small></button>
+            <button class="guide-class-card" type="button" data-guide-class="EF"><strong>EF</strong><span>氷雪</span><small>一番暖かい月も0℃未満</small></button>
+          </div>
+        </article>
+
+        <article class="panel guidance-practice-panel">
+          <div class="panel-title-row"><h2>気候をしぼって練習</h2><span class="panel-caption">まずは仲間を選ぼう</span></div>
+          <div id="guidanceFamilyChoices" class="family-choice-grid" aria-label="練習する気候の仲間">
+            <button class="family-button is-selected" type="button" data-guide-family="all">全部</button>
+            <button class="family-button" type="button" data-guide-family="A">A 熱帯</button>
+            <button class="family-button" type="button" data-guide-family="B">B 乾燥帯</button>
+            <button class="family-button" type="button" data-guide-family="C">C 温帯</button>
+            <button class="family-button" type="button" data-guide-family="D">D 亜寒帯</button>
+            <button class="family-button" type="button" data-guide-family="E">E 寒帯</button>
+          </div>
+          <div id="guidanceEmpty" class="empty-state" hidden>この仲間の問題データがありません。</div>
+          <article id="guidanceQuestion" class="guidance-question" hidden>
+            <div id="guidancePlace" class="guidance-place"></div>
+            <div id="guidanceTable" class="table-wrap"></div>
+            <p id="guidancePrompt" class="guidance-prompt">この表の気候区分はどの仲間？</p>
+            <div id="guidanceAnswers" class="choice-grid"></div>
+            <div id="guidanceFeedback" class="feedback" aria-live="polite" hidden></div>
+            <div id="guidanceExplanation" class="beginner-explanation" hidden></div>
+            <div class="answer-actions"><button id="guidanceNextButton" class="btn btn-accent" type="button" hidden>次の問題へ →</button></div>
+          </article>
+        </article>
       </section>
 
       <section id="practiceView" class="view" aria-labelledby="practiceHeading" hidden>
@@ -94,6 +318,7 @@
               <button id="practiceNextButton" class="btn btn-accent" type="button" hidden>次の問題へ →</button>
             </div>
             <div id="practiceFeedback" class="feedback" aria-live="polite" hidden></div>
+            <div id="practiceExplanation" class="explanation" hidden></div>
           </form>
         </article>
       </section>
