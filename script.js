@@ -191,7 +191,7 @@
     state.dataReady = normalized.length > 0;
     $("#datasetSummary").textContent = `${normalized.length.toLocaleString()}都市を読み込みました。全13区分を出題できます。`;
     $("#favoriteCount").textContent = state.favorites.size;
-    setNotice(state.dataReady ? "おみおみおみみ～～～～～～！！！　　ぬ。" : "有効な問題データが見つかりません。", state.dataReady);
+    setNotice(state.dataReady ? "　" : "有効な問題データが見つかりません。", state.dataReady);
     $("#practiceEmpty").hidden = state.dataReady;
     $("#practiceCard").hidden = !state.dataReady;
     if (state.dataReady) {
